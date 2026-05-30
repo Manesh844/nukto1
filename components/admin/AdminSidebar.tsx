@@ -1,19 +1,25 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Users, Package, FolderTree, DollarSign, ShoppingCart, Truck, Wallet, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, Users, Package, FolderTree, DollarSign, ShoppingCart, Truck, Wallet, Settings, LogOut, Target, Tag, Star, RefreshCw, Award, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "/admin",            label: "Dashboard",         I: LayoutDashboard },
-  { href: "/admin/users",      label: "Users",             I: Users },
-  { href: "/admin/products",   label: "Products",          I: Package },
-  { href: "/admin/categories", label: "Categories",        I: FolderTree },
-  { href: "/admin/pricing",    label: "Pricing",           I: DollarSign },
-  { href: "/admin/orders",     label: "Orders",            I: ShoppingCart },
-  { href: "/admin/delivery",   label: "Delivery",          I: Truck },
-  { href: "/admin/wallet",     label: "Wallet Management", I: Wallet },
-  { href: "/admin/settings",   label: "Settings",          I: Settings },
+  { href: "/admin",                  label: "Dashboard",   I: LayoutDashboard },
+  { href: "/admin/users",            label: "Users",       I: Users },
+  { href: "/admin/products",         label: "Products",    I: Package },
+  { href: "/admin/products/import",  label: "CSV Import",  I: Upload },
+  { href: "/admin/categories",       label: "Categories",  I: FolderTree },
+  { href: "/admin/brands",           label: "Brands",      I: Award },
+  { href: "/admin/targeting",        label: "🎯 Targeting", I: Target },
+  { href: "/admin/coupons",          label: "Coupons",     I: Tag },
+  { href: "/admin/pricing",          label: "Pricing",     I: DollarSign },
+  { href: "/admin/orders",           label: "Orders",      I: ShoppingCart },
+  { href: "/admin/returns",          label: "Returns",     I: RefreshCw },
+  { href: "/admin/reviews",          label: "Reviews",     I: Star },
+  { href: "/admin/delivery",         label: "Delivery",    I: Truck },
+  { href: "/admin/wallet",           label: "Wallet",      I: Wallet },
+  { href: "/admin/settings",         label: "Settings",    I: Settings },
 ];
 
 export default function AdminSidebar() {
@@ -27,8 +33,8 @@ export default function AdminSidebar() {
   }
 
   return (
-    <aside className="w-64 shrink-0 border-r border-white/[0.06] bg-[#0a0a1a]/80 backdrop-blur sticky top-0 h-screen flex flex-col">
-      <div className="p-5 border-b border-white/[0.06]">
+    <aside className="w-60 shrink-0 border-r sticky top-0 h-screen flex flex-col" style={{ borderColor: "var(--border)", background: "var(--bg-elev)" }}>
+      <div className="p-5 border-b" style={{ borderColor: "var(--border)" }}>
         <div className="flex items-center gap-1 font-extrabold text-lg">
           <span>nukta</span><span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-emerald-brand shadow-[0_0_18px_#10B981]" />
           <span className="ml-2 text-xs uppercase tracking-widest text-emerald-brand font-bold">admin</span>
@@ -39,10 +45,10 @@ export default function AdminSidebar() {
           const active = pathname === it.href || (it.href !== "/admin" && pathname.startsWith(it.href));
           return (
             <Link key={it.href} href={it.href} className={cn(
-              "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm mb-1 transition",
-              active ? "bg-emerald-brand/15 text-emerald-brand font-semibold" : "text-ink-secondary hover:bg-white/5 hover:text-ink-primary"
-            )}>
-              <it.I size={17} /> {it.label}
+              "flex items-center gap-3 px-3 py-2 rounded-lg text-sm mb-0.5 transition",
+              active ? "text-emerald-brand font-semibold" : "text-ink-secondary hover:opacity-70"
+            )} style={active ? { background: "var(--emerald-bg)" } : {}}>
+              <it.I size={16} /> {it.label}
             </Link>
           );
         })}

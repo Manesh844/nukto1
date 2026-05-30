@@ -1,17 +1,39 @@
 "use client";
 import { Printer } from "lucide-react";
-import type { Order } from "@/lib/types";
 import { formatPKR, formatDate } from "@/lib/utils";
-import { Products } from "@/lib/mock-db";
 
-interface Props {
-  order: Order;
-  customerName?: string;
-  customerEmail?: string;
-  itemTitles: Record<string, string>; // productId -> title (snapshot)
+interface InvoiceOrder {
+  id: string;
+  orderNumber?: string;
+  createdAt: Date | string;
+  totalAmount: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  deliveryName: string;
+  deliveryPhone: string;
+  deliveryAddress: string;
+  deliveryCity: string;
+  deliveryProvince: string;
+  postalCode?: string | null;
+  items: Array<{
+    id: string;
+    productId: string;
+    productName?: string;
+    quantity: number;
+    price: number;
+  }>;
 }
 
-export default function Invoice({ order, customerName, customerEmail, itemTitles }: Props) {
+interface Props {
+  order: InvoiceOrder;
+  customerName?: string;
+  customerEmail?: string;
+  itemTitles?: Record<string, string>;
+}
+
+export default function Invoice({ order, customerName, customerEmail, itemTitles = {} }: Props) {
+  const created = typeof order.createdAt === "string" ? order.createdAt : order.createdAt.toISOString();
+
   return (
     <div>
       <div className="flex justify-end mb-3 print:hidden">
@@ -40,8 +62,8 @@ export default function Invoice({ order, customerName, customerEmail, itemTitles
           </div>
           <div className="text-right">
             <h1 className="text-2xl font-bold">INVOICE</h1>
-            <p className="text-xs text-gray-500 mt-1">#{order.id}</p>
-            <p className="text-xs text-gray-500">{formatDate(order.createdAt)}</p>
+            <p className="text-xs text-gray-500 mt-1">#{order.orderNumber || order.id}</p>
+            <p className="text-xs text-gray-500">{formatDate(created)}</p>
           </div>
         </div>
 
@@ -72,7 +94,7 @@ export default function Invoice({ order, customerName, customerEmail, itemTitles
           <tbody>
             {order.items.map((it) => (
               <tr key={it.id} className="border-b">
-                <td className="px-3 py-2.5">{itemTitles[it.productId] || Products.get(it.productId)?.title || it.productId}</td>
+                <td className="px-3 py-2.5">{it.productName || itemTitles[it.productId] || it.productId}</td>
                 <td className="px-3 py-2.5 text-center">{it.quantity}</td>
                 <td className="px-3 py-2.5 text-right">{formatPKR(it.price)}</td>
                 <td className="px-3 py-2.5 text-right font-semibold">{formatPKR(it.price * it.quantity)}</td>
@@ -86,7 +108,7 @@ export default function Invoice({ order, customerName, customerEmail, itemTitles
             <div className="flex justify-between"><span className="text-gray-600">Subtotal</span><span>{formatPKR(order.totalAmount)}</span></div>
             <div className="flex justify-between"><span className="text-gray-600">Delivery</span><span className="text-emerald-600 font-semibold">FREE</span></div>
             <div className="flex justify-between pt-2 border-t text-base font-bold"><span>Total</span><span className="text-emerald-600">{formatPKR(order.totalAmount)}</span></div>
-            <div className="flex justify-between pt-1 text-xs text-gray-500"><span>Payment</span><span className="capitalize">{order.paymentMethod.replace("_"," ")} · {order.paymentStatus}</span></div>
+            <div className="flex justify-between pt-1 text-xs text-gray-500"><span>Payment</span><span className="capitalize">{order.paymentMethod.replace("_", " ")} · {order.paymentStatus}</span></div>
           </div>
         </div>
 

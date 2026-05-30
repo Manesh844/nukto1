@@ -1,13 +1,21 @@
 import type { MetadataRoute } from "next";
-import { Products, Categories } from "@/lib/mock-db";
+import prisma from "@/lib/prisma";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_APP_URL || "https://nukta.shop";
   const staticPages = ["", "/products", "/cart", "/support", "/terms", "/about", "/login", "/signup"];
-  const cats = Categories.list().map(c => `/category/${c.slug}`);
-  const products = Products.list().map(p => `/products/${p.id}`);
-  return [...staticPages, ...cats, ...products].map(p => ({
-    url: base + p,
-    lastModified: new Date(),
-  }));
+  try {
+    const [cats, products] = await Promise.all([
+      prisma.category.findMany({ where: { status: "active" }, select: { slug: true } }),
+      prisma.product.findMany({ where: { status: "active" }, select: { id: true } }),
+    ]);
+    const catUrls = cats.map((c) => `/category/${c.slug}`);
+    const prodUrls = products.map((p) => `/products/${p.id}`);
+    return [...staticPages, ...catUrls, ...prodUrls].map((p) => ({
+      url: base + p,
+      lastModified: new Date(),
+    }));
+  } catch {
+    return staticPages.map((p) => ({ url: base + p, lastModified: new Date() }));
+  }
 }

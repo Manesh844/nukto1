@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
-import { Transactions, Users } from "@/lib/mock-db";
+import prisma from "@/lib/prisma";
 import { isAdminAuthed } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!isAdminAuthed()) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const txs = Transactions.list({ type: "withdrawal" }).map(t => ({
-    ...t, user: Users.get(t.userId) ? { fullName: Users.get(t.userId)!.fullName, username: Users.get(t.userId)!.username } : null,
-  }));
-  return NextResponse.json({ withdrawals: txs });
+  const withdrawals = await prisma.transaction.findMany({
+    where: { type: "withdrawal" },
+    orderBy: { createdAt: "desc" },
+    include: { user: { select: { fullName: true, username: true } } },
+  });
+  return NextResponse.json({ withdrawals });
 }

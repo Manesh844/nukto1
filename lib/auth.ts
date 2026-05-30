@@ -1,13 +1,11 @@
-// Lightweight auth helpers (interim).
-// User passwords: hashed with bcryptjs.
+// Auth helpers — Prisma-backed.
+// User passwords: bcryptjs.
 // Sessions: HMAC-signed cookies (nukta_session for users, nukta_admin for admins).
-// When you connect Prisma + NextAuth, this file can be deleted in favour of NextAuth + PrismaAdapter.
 
 import { cookies } from "next/headers";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
-import { Users } from "./mock-db";
-import type { User } from "./types";
+import prisma from "./prisma";
 
 const SECRET = process.env.NEXTAUTH_SECRET || "dev-secret-change-me";
 
@@ -21,7 +19,6 @@ function verify(token: string): any | null {
   if (!token || !token.includes(".")) return null;
   const [body, sig] = token.split(".");
   const expected = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
-  // Constant-time compare
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
@@ -44,12 +41,17 @@ export function clearUserSession() {
   cookies().delete("nukta_session");
 }
 
-export function getCurrentUser(): User | null {
+/** ⚠️ ASYNC: every caller MUST `await getCurrentUser()` */
+export async function getCurrentUser() {
   const t = cookies().get("nukta_session")?.value;
   if (!t) return null;
   const payload = verify(t);
   if (!payload?.uid) return null;
-  return Users.get(payload.uid);
+  try {
+    return await prisma.user.findUnique({ where: { id: payload.uid } });
+  } catch {
+    return null;
+  }
 }
 
 export function createAdminSession() {
@@ -73,13 +75,11 @@ export function isAdminAuthed(): boolean {
   return !!verify(t)?.admin;
 }
 
-// bcrypt password hashing
 export function hashPassword(plain: string): string {
   return bcrypt.hashSync(plain, 10);
 }
 
 export function verifyPassword(plain: string, hash: string): boolean {
-  // Legacy SHA-256 fallback: if hash is 64 hex chars, treat as old format
   if (/^[a-f0-9]{64}$/i.test(hash)) {
     const sha = crypto.createHash("sha256").update(plain + ":" + SECRET).digest("hex");
     return sha === hash;

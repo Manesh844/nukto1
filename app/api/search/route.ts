@@ -1,24 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Products, Categories } from "@/lib/mock-db";
+import prisma from "@/lib/prisma";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const q = (new URL(req.url).searchParams.get("q") || "").trim();
   if (q.length < 1) return NextResponse.json({ products: [], categories: [] });
-  const lower = q.toLowerCase();
 
-  const products = Products.list({ status: "active" })
-    .filter(
-      (p) =>
-        p.title.toLowerCase().includes(lower) ||
-        (p.description || "").toLowerCase().includes(lower)
-    )
-    .slice(0, 6)
-    .map((p) => ({ id: p.id, title: p.title, price: p.price, emoji: p.emoji }));
-
-  const categories = Categories.list()
-    .filter((c) => c.name.toLowerCase().includes(lower))
-    .slice(0, 4)
-    .map((c) => ({ id: c.id, name: c.name, slug: c.slug, icon: c.icon }));
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        status: "active",
+        OR: [
+          { title: { contains: q, mode: "insensitive" } },
+          { description: { contains: q, mode: "insensitive" } },
+        ],
+      },
+      take: 6,
+      select: { id: true, title: true, price: true, emoji: true, slug: true },
+    }),
+    prisma.category.findMany({
+      where: { name: { contains: q, mode: "insensitive" }, status: "active" },
+      take: 4,
+      select: { id: true, name: true, slug: true, icon: true },
+    }),
+  ]);
 
   return NextResponse.json({ products, categories });
 }

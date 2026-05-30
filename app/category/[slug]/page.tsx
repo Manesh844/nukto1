@@ -1,13 +1,21 @@
 import { notFound } from "next/navigation";
 import SiteShell from "@/components/layout/SiteShell";
 import ProductGrid from "@/components/products/ProductGrid";
-import { Categories, Products } from "@/lib/mock-db";
+import prisma from "@/lib/prisma";
 
-export default function CategoryPage({ params }: { params: { slug: string } }) {
-  const c = Categories.getBySlug(params.slug);
+export const dynamic = "force-dynamic";
+
+export default async function CategoryPage({ params }: { params: { slug: string } }) {
+  const c = await prisma.category.findUnique({ where: { slug: params.slug } });
   if (!c) notFound();
-  const products = Products.list({ categoryId: c.id, status: "active" });
-  const cats = Categories.list();
+  const [products, cats] = await Promise.all([
+    prisma.product.findMany({
+      where: { categoryId: c.id, status: "active" },
+      include: { category: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.category.findMany({ where: { status: "active" }, orderBy: { sortOrder: "asc" } }),
+  ]);
 
   return (
     <SiteShell>
@@ -17,7 +25,7 @@ export default function CategoryPage({ params }: { params: { slug: string } }) {
           <h1 className="section-title">{c.name}</h1>
         </div>
         <p className="text-ink-secondary text-sm mb-6">{products.length} product{products.length !== 1 && "s"}</p>
-        <ProductGrid products={products} categories={cats} />
+        <ProductGrid products={products as any} categories={cats as any} />
       </section>
     </SiteShell>
   );
